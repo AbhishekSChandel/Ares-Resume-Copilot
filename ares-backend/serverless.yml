@@ -1,0 +1,37 @@
+service: ares-resume-co-pilot
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: python3.11
+  region: us-east-1
+  memorySize: 512
+  timeout: 30
+  environment:
+    FIREBASE_PROJECT_ID: ${env:FIREBASE_PROJECT_ID}
+    FIREBASE_CREDENTIALS: ${env:FIREBASE_CREDENTIALS}
+    APP_ID: ares-resume-co-pilot
+    CORS_ORIGINS: "*"
+  httpApi:
+    cors: true
+
+functions:
+  api:
+    handler: app.lambda_handler.handler
+    events:
+      - httpApi:
+          path: /{proxy+}
+          method: ANY
+      - httpApi:
+          path: /
+          method: ANY
+
+plugins:
+  - serverless-python-requirements
+
+custom:
+  pythonRequirements:
+    dockerizePip: true
+    zip: true
+

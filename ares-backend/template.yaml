@@ -1,0 +1,75 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Ares Resume Co-pilot API - Serverless FastAPI application
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 512
+    Runtime: python3.11
+    Environment:
+      Variables:
+        FIREBASE_PROJECT_ID: !Ref FirebaseProjectId
+        FIREBASE_CREDENTIALS: !Ref FirebaseCredentials
+        APP_ID: ares-resume-co-pilot
+        CORS_ORIGINS: "*"
+
+Resources:
+  AresResumeAPI:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: app.lambda_handler.handler
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+            RestApiId: !Ref AresResumeRestApi
+        RootApiEvent:
+          Type: Api
+          Properties:
+            Path: /
+            Method: ANY
+            RestApiId: !Ref AresResumeRestApi
+
+  AresResumeRestApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Cors:
+        AllowMethods: "'*'"
+        AllowHeaders: "'*'"
+        AllowOrigin: "'*'"
+      DefinitionBody:
+        swagger: "2.0"
+        info:
+          title: Ares Resume Co-pilot API
+        paths:
+          /health:
+            get:
+              responses:
+                "200":
+                  description: "200 response"
+
+Outputs:
+  AresResumeApi:
+    Description: "API Gateway endpoint URL"
+    Value: !Sub "https://${AresResumeRestApi}.execute-api.${AWS::Region}.amazonaws.com/prod/"
+  
+  AresResumeFunction:
+    Description: "Lambda Function ARN"
+    Value: !GetAtt AresResumeAPI.Arn
+
+Parameters:
+  FirebaseProjectId:
+    Type: String
+    Description: Firebase Project ID
+    Default: your-project-id
+  
+  FirebaseCredentials:
+    Type: String
+    Description: Base64 encoded Firebase service account JSON
+    NoEcho: true
+
